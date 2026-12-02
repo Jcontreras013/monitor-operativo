@@ -383,18 +383,22 @@ def obtener_catbox_userhash():
     return str(_leer_secreto("catbox_userhash", "") or "").strip()
 
 
-def mensaje_error_412_catbox(userhash):
-    """Explica un 412 de Catbox según si había o no userhash configurado."""
+def mensaje_error_412_catbox(userhash, respuesta=""):
+    """
+    Explica un 412 de Catbox según si había o no userhash configurado. Se
+    agrega lo que respondió Catbox: un 412 no siempre es el userhash (también
+    lo devuelve si bloquea las subidas desde el servidor de la app).
+    """
+    dijo = f" Catbox respondió: \"{respuesta.strip()[:200]}\"." if respuesta and respuesta.strip() else ""
     if not userhash:
         return (
             "Catbox rechazó la subida (412): no hay 'catbox_userhash' en los secretos de la app y "
             "Catbox no acepta la subida sin cuenta. Agrégalo en Settings → Secrets, arriba del todo, "
-            "antes de cualquier sección entre corchetes [ ]."
+            "antes de cualquier sección entre corchetes [ ]." + dijo
         )
     return (
-        f"Catbox rechazó el 'catbox_userhash' configurado (412). El valor que lee la app tiene "
-        f"{len(userhash)} caracteres (el de una cuenta de Catbox tiene 25): revisa que sea el de tu "
-        "cuenta, copiado completo y sin espacios ni comillas de más."
+        f"Catbox rechazó la subida (412) con el 'catbox_userhash' configurado ({len(userhash)} "
+        "caracteres; el de una cuenta de Catbox tiene 25)." + dijo
     )
 
 def _version_archivo(filepath):
@@ -554,7 +558,7 @@ def subir_catbox(file_bytes, file_name):
                 return url, None
             return None, f"Catbox devolvió una respuesta inesperada: {url[:200]}"
         if r.status_code == 412:
-            return None, mensaje_error_412_catbox(userhash)
+            return None, mensaje_error_412_catbox(userhash, r.text)
         if r.status_code not in CODIGOS_REINTENTABLES_CATBOX:
             return None, f"Error de Catbox ({r.status_code}): {r.text[:200]}"
         motivo = f"Catbox HTTP {r.status_code}"
